@@ -100,9 +100,10 @@ secret is resolved at runtime by name via the credentials service.
   without Lua support). Non-holder workers wait up to 15 s for the holder to
   publish the token, then fail with `TokenRefreshTimeout` rather than
   thundering-herd the token endpoint.
-- 42001 auto-refresh-and-retry applies to the token-authenticated call
-  (`auth/getuserinfo`), which is where the access_token expiry surfaces; a
-  42001 arriving from `gettoken` itself surfaces directly as `token_expired`.
+- 42001 auto-refresh-and-retry applies to both endpoints that can report it:
+  a 42001 from the token-authenticated call (`auth/getuserinfo`) triggers cache
+  invalidation, refresh and exactly one retry; a 42001 arriving from `gettoken`
+  itself invalidates the cache and retries the fetch exactly once (no loop).
 - `exchange_code` returns a typed `UserIdentity(userid=...)` dataclass; the
   full provider response is intentionally not surfaced to keep the adapter
   surface minimal. An errcode=0 response carrying `openid` only is a non-member

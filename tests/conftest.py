@@ -35,12 +35,9 @@ class WeComMock:
     def __init__(self, *, token_latency: float = 0.0) -> None:
         self.calls: Counter[str] = Counter()
         self.token_latency = token_latency
-        self.token_payload: dict[str, Any] = {
-            "errcode": 0,
-            "errmsg": "ok",
-            "access_token": TOKEN_VALUE,
-            "expires_in": EXPIRES_IN,
-        }
+        self.token_script: list[dict[str, Any]] = [
+            {"errcode": 0, "errmsg": "ok", "access_token": TOKEN_VALUE, "expires_in": EXPIRES_IN}
+        ]
         self.userinfo_script: list[dict[str, Any]] = [
             {"errcode": 0, "userid": USER_ID}
         ]
@@ -50,12 +47,17 @@ class WeComMock:
         self.calls[name] += 1
         self.seen_queries.append({name: json.dumps(params, sort_keys=True)})
 
+    def _next_token_payload(self) -> dict[str, Any]:
+        if len(self.token_script) == 1:
+            return self.token_script[0]
+        return self.token_script.pop(0)
+
     async def _token_handler(self, request: httpx.Request) -> httpx.Response:
         params = dict(request.url.params)
         self._count("token", params)
         if self.token_latency:
             await asyncio.sleep(self.token_latency)
-        return httpx.Response(200, json=self.token_payload)
+        return httpx.Response(200, json=self._next_token_payload())
 
     def _next_userinfo_payload(self) -> dict[str, Any]:
         if len(self.userinfo_script) == 1:

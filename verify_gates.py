@@ -25,6 +25,8 @@ GATES = [
             "tests/test_exchange_paths.py::test_second_token_expiry_fails_without_loop",
             "tests/test_exchange_paths.py::test_non_member_maps_to_provider_user_not_member",
             "tests/test_exchange_paths.py::test_identity_without_userid_or_openid_is_provider_error",
+            "tests/test_exchange_paths.py::test_gettoken_42001_invalidates_cache_and_retries_once",
+            "tests/test_exchange_paths.py::test_gettoken_persistent_42001_fails_without_loop",
             "tests/test_exchange_paths.py::test_cached_token_skips_token_fetch",
             "tests/test_build_authorize_url.py::test_authorize_url_parameters",
         ],

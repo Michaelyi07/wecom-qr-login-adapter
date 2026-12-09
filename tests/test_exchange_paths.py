@@ -78,6 +78,26 @@ async def test_identity_without_userid_or_openid_is_provider_error(provider, moc
     assert excinfo.value.code == "provider_error"
 
 
+async def test_gettoken_42001_invalidates_cache_and_retries_once(provider, mock):
+    # gettoken itself reports an expired-token state: cache invalidated,
+    # fetch retried exactly once, then the login succeeds.
+    mock.token_script = [
+        {"errcode": 42001, "errmsg": "access_token expired"},
+        {"errcode": 0, "access_token": conftest.TOKEN_VALUE, "expires_in": conftest.EXPIRES_IN},
+    ]
+    result = await provider.exchange_code(conftest.CODE_VALUE)
+    assert result.userid == conftest.USER_ID
+    assert mock.calls["token"] == 2  # failed fetch + one retry, no loop
+
+
+async def test_gettoken_persistent_42001_fails_without_loop(provider, mock):
+    mock.token_script = [{"errcode": 42001, "errmsg": "access_token expired"}]
+    with pytest.raises(ProviderError) as excinfo:
+        await provider.exchange_code(conftest.CODE_VALUE)
+    assert excinfo.value.code == TOKEN_EXPIRED
+    assert mock.calls["token"] == 2  # initial + exactly one retry
+
+
 async def test_cached_token_skips_token_fetch(provider, mock):
     await provider.exchange_code(conftest.CODE_VALUE)
     assert mock.calls["token"] == 1

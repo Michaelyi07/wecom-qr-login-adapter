@@ -174,7 +174,16 @@ class WecomProvider:
         return token, expires_in
 
     async def _access_token(self) -> str:
-        token, expires_in = await self._cache.get_or_refresh(self._fetch_token)
+        try:
+            token, expires_in = await self._cache.get_or_refresh(self._fetch_token)
+        except ProviderError as exc:
+            if exc.code == TOKEN_EXPIRED and exc.errcode == WECOM_TOKEN_EXPIRED:
+                # gettoken itself reported an expired-token state: invalidate
+                # the cached entry and retry exactly once (no loop).
+                await self._cache.invalidate()
+                token, expires_in = await self._cache.get_or_refresh(self._fetch_token)
+            else:
+                raise
         if token is None:  # pragma: no cover - cache never stores None
             raise ProviderError(TOKEN_EXPIRED)
         self._redactor.register(token)
